@@ -317,6 +317,37 @@ function mapForbasiToPengcab(apiData) {
  * e.g. .../forbasi/php/kta_files/... → .../forbasi/php/uploads/kta_files/...
  */
 function fixForbasiFileUrl(url) {
+  return keProxyBerkasPb(fixForbasiFileUrlAsli(url));
+}
+
+/* /uploads PB dikunci; berkasnya diambil lewat rute /api/forbasi-berkas yang membawa API key. */
+const RE_UPLOADS_PB = /^https?:\/\/(?:www\.)?forbasi\.or\.id\/uploads\/(.+)$/i;
+function keProxyBerkasPb(url) {
+  if (typeof url !== 'string') return url;
+  const m = url.match(RE_UPLOADS_PB);
+  return m ? `/api/forbasi-berkas/${m[1]}` : url;
+}
+
+/** rel di bawah /uploads PB untuk URL PB atau URL proxy; null bila bukan. */
+function relBerkasPb(url) {
+  if (typeof url !== 'string') return null;
+  const m = url.match(RE_UPLOADS_PB) || url.match(/^\/api\/forbasi-berkas\/(.+)$/);
+  return m ? m[1] : null;
+}
+
+function decodeSafe(x) { try { return decodeURIComponent(x); } catch { return x; } }
+
+/** Ambil berkas dari /uploads PB dengan API key. rel ditolak bila mengandung '..'. */
+async function fetchBerkasPb(rel, signal) {
+  // rel bisa sudah ter-decode (param rute Express) atau masih ter-encode (dari URL tersimpan).
+  const dec = decodeSafe(String(rel || ''));
+  if (!dec || dec.includes('..') || dec.includes('\\') || dec.includes('\0')) return null;
+  const path = dec.split('/').map(encodeURIComponent).join('/');
+  const base = new URL(FORBASI_API_URL).origin;
+  return fetch(`${base}/uploads/${path}`, { headers: { 'X-API-Key': FORBASI_API_KEY }, redirect: 'error', signal });
+}
+
+function fixForbasiFileUrlAsli(url) {
   if (!url || typeof url !== 'string') return url;
   let fixed = url.trim().replace(/\\/g, '/');
 
@@ -382,6 +413,9 @@ module.exports = {
   fetchForbasiAccount,
   fetchForbasiKta,
   fixForbasiFileUrl,
+  keProxyBerkasPb,
+  relBerkasPb,
+  fetchBerkasPb,
   updateForbasiProfile,
   changeForbasiPassword,
   resetForbasiPassword,

@@ -43,6 +43,8 @@ app.use('/uploads', imageOptimizer);
 app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
 
 // Routes
+app.use('/api', require('./lib/forbasiBerkasTtd').middlewareJsonPb);
+app.use('/api/forbasi-berkas', require('./routes/forbasiBerkas.routes'));
 app.use('/api/auth', authRoutes);
 app.use('/api/pengcab', pengcabRoutes);
 app.use('/api/rekomendasi', rekomendasiRoutes);

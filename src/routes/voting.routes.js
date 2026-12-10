@@ -2000,7 +2000,7 @@ router.post('/admin/categories/:categoryId/nominees/sinkron-forbasi', authentica
       /* Foto unggahan panitia tersimpan sebagai jalur lokal (/uploads/…),
          sedangkan hasil sinkronisasi selalu URL penuh. Hanya yang kedua yang
          boleh disegarkan, supaya penyuntingan manual tidak terhapus diam-diam. */
-      const fotoHasilSinkron = !lama.nomineePhoto || lama.nomineePhoto.startsWith('http');
+      const fotoHasilSinkron = !lama.nomineePhoto || lama.nomineePhoto.startsWith('http') || lama.nomineePhoto.startsWith('/api/forbasi-berkas/');
       const perubahan = {};
       if ((lama.nomineeSubtitle || null) !== (k.school_name || null)) {
         perubahan.nomineeSubtitle = k.school_name || null;

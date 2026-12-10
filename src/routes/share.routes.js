@@ -29,6 +29,7 @@ const sharp = require('sharp');
 const QRCode = require('qrcode');
 const router = require('express').Router();
 const prisma = require('../lib/prisma');
+const { relBerkasPb, fetchBerkasPb } = require('../lib/forbasi');
 
 const UPLOADS_DIR = path.resolve(__dirname, '..', '..', 'uploads');
 const OG_CACHE_DIR = path.join(UPLOADS_DIR, 'og-cache');
@@ -110,7 +111,8 @@ const bolehDiunduh = (url) => {
 const resolveSumberGambar = async (foto) => {
   const lokal = resolveLocalUpload(foto);
   if (lokal) return lokal;
-  if (!foto || !bolehDiunduh(foto)) return null;
+  const relPb = relBerkasPb(foto);
+  if (!foto || !(relPb || bolehDiunduh(foto))) return null;
 
   const nama = crypto.createHash('sha1').update(foto).digest('hex');
   const tujuan = path.join(REMOTE_CACHE_DIR, `${nama}.img`);
@@ -120,7 +122,10 @@ const resolveSumberGambar = async (foto) => {
   const pewaktu = setTimeout(() => pembatal.abort(), BATAS_UNDUH_MS);
   try {
     // Tanpa mengikuti pengalihan: tujuan pengalihan bisa keluar dari host yang diizinkan.
-    const res = await fetch(foto, { signal: pembatal.signal, redirect: 'error' });
+    const res = relPb
+      ? await fetchBerkasPb(relPb, pembatal.signal)
+      : await fetch(foto, { signal: pembatal.signal, redirect: 'error' });
+    if (!res) return null;
     if (!res.ok || !String(res.headers.get('content-type') || '').startsWith('image/')) return null;
     const isi = Buffer.from(await res.arrayBuffer());
     if (!isi.length || isi.length > BATAS_UKURAN) return null;
